@@ -216,10 +216,12 @@ public:
         return r;
     }
 
-    std::map<std::string, uint64_t> counts() const {
-        std::map<std::string, uint64_t> out;
+    // Keyed by the raw type byte: a std::string key would be UTF-8 decoded by
+    // nanobind and blow up on bytes >= 0x80 (e.g. compressed or non-ITCH input).
+    std::map<int, uint64_t> counts() const {
+        std::map<int, uint64_t> out;
         for (int code = 0; code < 256; ++code)
-            if (seen_[code]) out.emplace(std::string(1, char(code)), seen_[code]);
+            if (seen_[code]) out.emplace(code, seen_[code]);
         return out;
     }
 
