@@ -21,6 +21,9 @@ from ._io import DEFAULT_CHUNK, Source, infer_date, iter_chunks
 from ._spec import SPECS, resolve_types
 
 
+_TRUNCATED = "Input ended in the middle of a message: the file looks truncated"
+
+
 def _layouts(codes):
     return {c: [(f.offset, f.size, f.kind) for f in SPECS[c].fields] for c in codes}
 
@@ -72,7 +75,7 @@ def iter_batches(
     if parser.pending_rows:
         yield _emit(parser, day, raw_prices, backend)
     if parser.has_partial:
-        raise ValueError("Input ended in the middle of a message: the file looks truncated")
+        raise ValueError(_TRUNCATED)
 
 
 def _emit(parser, day, raw_prices, backend):
@@ -130,7 +133,7 @@ def read(
     for chunk in iter_chunks(source, chunk_size):
         parser.feed(chunk)
     if parser.has_partial:
-        raise ValueError("Input ended in the middle of a message: the file looks truncated")
+        raise ValueError(_TRUNCATED)
     taken = parser.take()
     out = {}
     for code in codes:
@@ -152,6 +155,8 @@ def count(source: Source, chunk_size: int = DEFAULT_CHUNK) -> dict[str, int]:
     parser = _core.Parser({})
     for chunk in iter_chunks(source, chunk_size):
         parser.feed(chunk)
+    if parser.has_partial:
+        raise ValueError(_TRUNCATED)
     counts = parser.counts()
     return {SPECS[c].name if c in SPECS else f"unknown_{c!r}": n for c, n in sorted(counts.items(), key=lambda kv: -kv[1])}
 
@@ -238,6 +243,8 @@ def book(
     eng = _core.Book(_symbols(symbols), depth, interval, parse_time_of_day(start), parse_time_of_day(end))
     for chunk in iter_chunks(source, chunk_size):
         eng.feed(chunk)
+    if eng.has_partial:
+        raise ValueError(_TRUNCATED)
     ts_b, loc_b, cols = eng.take()
     ts = np.frombuffer(ts_b, dtype=np.uint64)
     loc = np.frombuffer(loc_b, dtype=np.uint16)
