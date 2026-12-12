@@ -310,6 +310,7 @@ public:
 
     size_t pending_rows() const { return out_ts_.size(); }
     size_t live_orders() const { return orders_.size(); }
+    bool has_partial() const { return !carry_.empty(); }
 
     std::map<int, std::string> symbols() const {
         std::map<int, std::string> out;
@@ -510,5 +511,6 @@ NB_MODULE(_core, m) {
         .def("take", &Book::take)
         .def("symbols", &Book::symbols)
         .def_prop_ro("pending_rows", &Book::pending_rows)
-        .def_prop_ro("live_orders", &Book::live_orders);
+        .def_prop_ro("live_orders", &Book::live_orders)
+        .def_prop_ro("has_partial", &Book::has_partial);
 }

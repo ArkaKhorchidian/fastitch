@@ -143,6 +143,16 @@ def test_truncated_input_raises():
         fastitch.read(DATA[:-5])
 
 
+@pytest.mark.parametrize("fn", [
+    lambda d: fastitch.count(d),
+    lambda d: list(fastitch.iter_batches(d, "orders")),
+    lambda d: fastitch.book(d, "AAPL"),
+], ids=["count", "iter_batches", "book"])
+def test_truncated_input_raises_everywhere(fn):
+    with pytest.raises(ValueError, match="truncated"):
+        fn(DATA[:-5])
+
+
 def test_iter_batches_and_parquet(tmp_path):
     full = fastitch.read(DATA, "orders", backend="arrow")
     batches = list(fastitch.iter_batches(DATA, "orders", backend="arrow", batch_rows=5_000, chunk_size=50_000))
