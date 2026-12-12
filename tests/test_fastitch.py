@@ -138,6 +138,16 @@ def test_gzip_and_file_objects(tmp_path):
         assert fastitch.read_frame(gzip.GzipFile(fileobj=fh), "A", backend="arrow").equals(a)
 
 
+def test_gzip_bytes_and_raw_gzip_file_objects(tmp_path):
+    p = tmp_path / "x.gz"
+    p.write_bytes(gzip.compress(DATA))
+    a = fastitch.read_frame(DATA, "A", backend="arrow")
+    assert fastitch.read_frame(p.read_bytes(), "A", backend="arrow").equals(a)
+    assert fastitch.count(p.read_bytes()) == fastitch.count(DATA)
+    with open(p, "rb") as fh:  # compressed bytes, not a GzipFile
+        assert fastitch.read_frame(fh, "A", backend="arrow").equals(a)
+
+
 def test_truncated_input_raises():
     with pytest.raises(ValueError, match="truncated"):
         fastitch.read(DATA[:-5])
