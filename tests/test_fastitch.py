@@ -153,6 +153,14 @@ def test_truncated_input_raises_everywhere(fn):
         fn(DATA[:-5])
 
 
+def test_count_rejects_non_ascii_message_type():
+    bad = frame([b"\xff" + bytes(10)])  # a complete message whose type byte is not ASCII
+    with pytest.raises(ValueError, match="not ITCH 5.0 data") as exc:
+        fastitch.count(DATA + bad)
+    assert not isinstance(exc.value, UnicodeError)
+    assert "0xff" in str(exc.value)
+
+
 def test_iter_batches_and_parquet(tmp_path):
     full = fastitch.read(DATA, "orders", backend="arrow")
     batches = list(fastitch.iter_batches(DATA, "orders", backend="arrow", batch_rows=5_000, chunk_size=50_000))

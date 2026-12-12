@@ -158,6 +158,13 @@ def count(source: Source, chunk_size: int = DEFAULT_CHUNK) -> dict[str, int]:
     if parser.has_partial:
         raise ValueError(_TRUNCATED)
     counts = parser.counts()
+    bad = [c for c in counts if c >= 0x80]
+    if bad:
+        raise ValueError(
+            f"Input is not ITCH 5.0 data: found message type byte 0x{bad[0]:02x} "
+            "(is it compressed or a different format?)"
+        )
+    counts = {chr(c): n for c, n in counts.items()}
     return {SPECS[c].name if c in SPECS else f"unknown_{c!r}": n for c, n in sorted(counts.items(), key=lambda kv: -kv[1])}
 
 
